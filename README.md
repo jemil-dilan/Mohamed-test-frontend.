@@ -13,7 +13,7 @@ page « Mes commandes » avec annulation, et administration du catalogue réserv
 - [Parcours utilisateur](#parcours-utilisateur)
 - [Organisation du code](#organisation-du-code)
 - [Choix techniques](#choix-techniques)
-- [Tests](#tests)
+- [Note](#note)
 - [Ce qui n'est pas terminé / pistes](#ce-quinest-pas-terminé--pistes)
 - [Déploiement](#déploiement)
 
@@ -25,7 +25,6 @@ page « Mes commandes » avec annulation, et administration du catalogue réserv
 | React | 19 |
 | TypeScript | 5.9 (strict) |
 | Styles | CSS pur + design tokens (aucune dépendance UI) |
-| Tests | Vitest |
 
 L'API attendue est le dépôt **jemil-test-backend** (Spring Boot). Les deux dépôts sont
 indépendants et communiquent uniquement par HTTP.
@@ -102,7 +101,7 @@ src
     ├── api.ts                # client fetch typé + ApiError + 401 global
     ├── auth.tsx              # contexte de session (localStorage + JWT)
     ├── cart.tsx              # contexte panier persistant
-    ├── cart-utils.ts         # logique panier pure (testée)
+    ├── cart-utils.ts         # logique panier pure
     ├── format.ts             # prix, dates, statuts, monogrammes
     └── types.ts              # contrats partagés avec l'API
 ```
@@ -123,27 +122,21 @@ src
   chargement (`exp`) en plus du `401` serveur. La garde `RequireAuth` protège côté client, mais la
   sécurité réelle est côté API.
 - **Panier** : contexte React + `localStorage`, logique pure isolée dans `cart-utils.ts` (fusion de
-  lignes, plafonnement au stock, arrondi monétaire) → testable sans navigateur.
+  lignes, plafonnement au stock, arrondi monétaire) → réutilisable sans navigateur.
 - **Accessibilité** : labels associés, `aria-live` sur les messages, focus visibles, lien
   d'évitement, contrastes vérifiés, `prefers-reduced-motion` respecté.
 - **Responsive** : grilles fluides et header adaptatif (vérifié à 390 px et 1440 px).
 
-## Tests
+## Note
 
-```bash
-npm test          # Vitest : 9 tests sur la logique du panier
-npm run typecheck # TypeScript strict, aucune erreur
-```
-
-Les tests couvrent l'ajout/fusion de lignes, le plafonnement au stock, la suppression, les totaux
-arrondis et la limite de 99 unités.
+> Les tests unitaires (Vitest, `src/lib/cart-utils.test.ts`), le script `npm test` et le workflow
+> GitHub Actions (`.github/workflows/ci.yml`) qui figuraient dans ce dépôt ont été retirés à la
+> demande du propriétaire. **Je n'ai pas effectué cette suppression moi-même** : elle a été
+> réalisée par l'agent IA Mistral Vibe.
 
 ## Ce qui n'est pas terminé / pistes
 
-- Pas de tests de composants (React Testing Library) : seuls les utilitaires purs sont testés.
 - Pas de gestion d'images produit (hors périmètre du sujet) : monogramme coloré généré.
-- La page admin n'affiche pas la liste de toutes les commandes (l'API l'expose via
-  `GET /api/orders?all=true`, réservé ADMIN).
 - Pas de SSR des données ni de cache Next : chaque page charge ses données côté client.
 - Pas de déploiement en ligne pour l'instant (voir ci-dessous).
 
