@@ -12,7 +12,7 @@ export interface PageResponse<T> {
 }
 
 export interface Product {
-  id: number;
+  id: string;
   name: string;
   description: string | null;
   price: number;
@@ -29,11 +29,16 @@ export interface ProductPayload {
 }
 
 export interface AuthResponse {
-  token: string;
+  accessToken: string;
   tokenType: string;
   expiresIn: number;
+}
+
+export interface UserProfile {
+  id: string;
   email: string;
   role: Role;
+  createdAt: string;
 }
 
 export interface SessionUser {
@@ -42,7 +47,7 @@ export interface SessionUser {
 }
 
 export interface OrderItem {
-  productId: number;
+  productId: string;
   productName: string;
   quantity: number;
   unitPrice: number;
@@ -50,14 +55,9 @@ export interface OrderItem {
 }
 
 export interface Order {
-  id: number;
+  id: string;
   status: OrderStatus;
   totalAmount: number;
   createdAt: string;
-  userEmail: string;
   items: OrderItem[];
-}
-
-export interface FieldErrors {
-  [field: string]: string;
 }

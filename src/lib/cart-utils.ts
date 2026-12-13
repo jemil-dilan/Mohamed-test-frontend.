@@ -3,7 +3,7 @@
  */
 
 export interface CartLine {
-  productId: number;
+  productId: string;
   name: string;
   price: number;
   stock: number;
@@ -40,7 +40,7 @@ export function addLine(lines: CartLine[], product: Omit<CartLine, "quantity">, 
   );
 }
 
-export function setQuantity(lines: CartLine[], productId: number, quantity: number): CartLine[] {
+export function setQuantity(lines: CartLine[], productId: string, quantity: number): CartLine[] {
   if (quantity <= 0) return removeLine(lines, productId);
 
   return lines.map((line) =>
@@ -50,7 +50,7 @@ export function setQuantity(lines: CartLine[], productId: number, quantity: numb
   );
 }
 
-export function removeLine(lines: CartLine[], productId: number): CartLine[] {
+export function removeLine(lines: CartLine[], productId: string): CartLine[] {
   return lines.filter((line) => line.productId !== productId);
 }
 

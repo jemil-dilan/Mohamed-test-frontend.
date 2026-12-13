@@ -1,23 +1,21 @@
 import type {
   AuthResponse,
-  FieldErrors,
   Order,
   PageResponse,
   Product,
   ProductPayload,
+  UserProfile,
 } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
 
 export class ApiError extends Error {
   readonly status: number;
-  readonly fieldErrors: FieldErrors | null;
 
-  constructor(message: string, status: number, fieldErrors: FieldErrors | null = null) {
+  constructor(message: string, status: number) {
     super(message);
     this.name = "ApiError";
     this.status = status;
-    this.fieldErrors = fieldErrors;
   }
 }
 
@@ -56,18 +54,13 @@ async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<
 
   if (!response.ok) {
     let message = `Erreur ${response.status}`;
-    let fieldErrors: FieldErrors | null = null;
     try {
-      const payload = (await response.json()) as {
-        message?: string;
-        fieldErrors?: FieldErrors;
-      };
+      const payload = (await response.json()) as { message?: string };
       if (payload.message) message = payload.message;
-      if (payload.fieldErrors) fieldErrors = payload.fieldErrors;
     } catch {
       // Réponse sans corps JSON : on garde le message générique.
     }
-    throw new ApiError(message, response.status, fieldErrors);
+    throw new ApiError(message, response.status);
   }
 
   if (response.status === 204) {
@@ -78,18 +71,22 @@ async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<
 
 // --- Authentification ---
 
-export function register(email: string, password: string) {
-  return apiFetch<AuthResponse>("/api/auth/register", {
+export function register(email: string, password: string, confirmPassword: string) {
+  return apiFetch<{ id: string }>("/signup", {
+    method: "POST",
+    body: { email, password, confirmPassword },
+  });
+}
+
+export function login(email: string, password: string) {
+  return apiFetch<AuthResponse>("/login", {
     method: "POST",
     body: { email, password },
   });
 }
 
-export function login(email: string, password: string) {
-  return apiFetch<AuthResponse>("/api/auth/login", {
-    method: "POST",
-    body: { email, password },
-  });
+export function getProfile(token: string) {
+  return apiFetch<UserProfile>("/me", { token });
 }
 
 // --- Produits ---
@@ -110,36 +107,36 @@ export function listProducts(query: ProductQuery) {
   params.set("page", String(query.page ?? 0));
   params.set("size", String(query.size ?? 12));
 
-  return apiFetch<PageResponse<Product>>(`/api/products?${params.toString()}`);
+  return apiFetch<PageResponse<Product>>(`/product?${params.toString()}`);
 }
 
 export function createProduct(token: string, payload: ProductPayload) {
-  return apiFetch<Product>("/api/products", { method: "POST", body: payload, token });
+  return apiFetch<{ id: string }>("/product", { method: "POST", body: payload, token });
 }
 
-export function updateProduct(token: string, id: number, payload: ProductPayload) {
-  return apiFetch<Product>(`/api/products/${id}`, { method: "PUT", body: payload, token });
+export function updateProduct(token: string, id: string, payload: ProductPayload) {
+  return apiFetch<Product>(`/product/${id}`, { method: "PUT", body: payload, token });
 }
 
-export function deleteProduct(token: string, id: number) {
-  return apiFetch<void>(`/api/products/${id}`, { method: "DELETE", token });
+export function deleteProduct(token: string, id: string) {
+  return apiFetch<void>(`/product/${id}`, { method: "DELETE", token });
 }
 
 // --- Commandes ---
 
 export interface OrderLine {
-  productId: number;
+  productId: string;
   quantity: number;
 }
 
 export function createOrder(token: string, items: OrderLine[]) {
-  return apiFetch<Order>("/api/orders", { method: "POST", body: { items }, token });
+  return apiFetch<Order>("/order", { method: "POST", body: { items }, token });
 }
 
 export function listOrders(token: string, page = 0, size = 10) {
-  return apiFetch<PageResponse<Order>>(`/api/orders?page=${page}&size=${size}`, { token });
+  return apiFetch<PageResponse<Order>>(`/order?page=${page}&size=${size}`, { token });
 }
 
-export function cancelOrder(token: string, id: number) {
-  return apiFetch<Order>(`/api/orders/${id}/cancel`, { method: "POST", token });
+export function cancelOrder(token: string, id: string) {
+  return apiFetch<Order>(`/order/${id}/cancel`, { method: "PATCH", token });
 }

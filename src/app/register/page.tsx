@@ -17,7 +17,6 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -26,25 +25,23 @@ export default function RegisterPage() {
 
   const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setFieldErrors({});
     setError(null);
 
     if (password !== confirmation) {
-      setFieldErrors({ confirmation: "Les deux mots de passe ne correspondent pas." });
+      setError("Les deux mots de passe ne correspondent pas.");
       return;
     }
 
     setSubmitting(true);
     try {
-      await signUp(email.trim(), password);
+      await signUp(email.trim(), password, confirmation);
       router.replace("/");
     } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-        if (err.fieldErrors) setFieldErrors(err.fieldErrors);
-      } else {
-        setError("La création du compte a échoué. Réessayez.");
-      }
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : "La création du compte a échoué. Réessayez.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -71,10 +68,8 @@ export default function RegisterPage() {
               placeholder="vous@exemple.fr"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.email)}
               required
             />
-            {fieldErrors.email && <small className="field-error">{fieldErrors.email}</small>}
           </label>
           <label className="field">
             <span>Mot de passe</span>
@@ -85,14 +80,9 @@ export default function RegisterPage() {
               placeholder="8 caractères minimum"
               value={password}
               onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.password)}
               required
             />
-            {fieldErrors.password ? (
-              <small className="field-error">{fieldErrors.password}</small>
-            ) : (
-              <small className="field-hint">Entre 8 et 72 caractères.</small>
-            )}
+            <small className="field-hint">Entre 8 et 72 caractères.</small>
           </label>
           <label className="field">
             <span>Confirmer le mot de passe</span>
@@ -103,12 +93,8 @@ export default function RegisterPage() {
               placeholder="Répétez le mot de passe"
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
-              aria-invalid={Boolean(fieldErrors.confirmation)}
               required
             />
-            {fieldErrors.confirmation && (
-              <small className="field-error">{fieldErrors.confirmation}</small>
-            )}
           </label>
           <button type="submit" className="btn btn-primary btn-block" disabled={submitting}>
             {submitting ? "Création…" : "Créer mon compte"}

@@ -22,9 +22,8 @@ function AdminProductsView() {
   const [search, setSearch] = useState("");
 
   const [form, setForm] = useState(EMPTY_FORM);
-  const [editingId, setEditingId] = useState<number | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-  const [saving, setSaving] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
 
   const load = useCallback(
     async (searchTerm: string) => {
@@ -51,7 +50,6 @@ function AdminProductsView() {
   const resetForm = () => {
     setForm(EMPTY_FORM);
     setEditingId(null);
-    setFieldErrors({});
   };
 
   const startEdit = (product: Product) => {
@@ -62,23 +60,19 @@ function AdminProductsView() {
       price: String(product.price),
       stock: String(product.stock),
     });
-    setFieldErrors({});
     setNotice(null);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const validate = (): ProductPayload | null => {
-    const errors: Record<string, string> = {};
     const name = form.name.trim();
     const price = Number(form.price.replace(",", "."));
     const stock = Number(form.stock);
 
-    if (!name) errors.name = "Le nom est obligatoire.";
-    if (!Number.isFinite(price) || price <= 0) errors.price = "Le prix doit être supérieur à 0.";
-    if (!Number.isInteger(stock) || stock < 0) errors.stock = "Le stock doit être un entier positif ou nul.";
-
-    setFieldErrors(errors);
-    if (Object.keys(errors).length > 0) return null;
+    if (!name || !Number.isFinite(price) || price <= 0 || !Number.isInteger(stock) || stock < 0) {
+      setError("Vérifiez les champs : nom obligatoire, prix supérieur à 0 et stock entier positif.");
+      return null;
+    }
 
     return {
       name,
@@ -98,7 +92,6 @@ function AdminProductsView() {
     setSaving(true);
     setError(null);
     setNotice(null);
-    setFieldErrors({});
 
     try {
       if (editingId) {
@@ -111,12 +104,7 @@ function AdminProductsView() {
       resetForm();
       await load(search);
     } catch (err: unknown) {
-      if (err instanceof ApiError) {
-        setError(err.message);
-        if (err.fieldErrors) setFieldErrors(err.fieldErrors);
-      } else {
-        setError("L'enregistrement a échoué.");
-      }
+      setError(err instanceof ApiError ? err.message : "L'enregistrement a échoué.");
     } finally {
       setSaving(false);
     }
@@ -179,9 +167,7 @@ function AdminProductsView() {
               value={form.name}
               onChange={(event) => setForm({ ...form, name: event.target.value })}
               placeholder="Clavier mécanique compact"
-              aria-invalid={Boolean(fieldErrors.name)}
             />
-            {fieldErrors.name && <small className="field-error">{fieldErrors.name}</small>}
           </label>
 
           <label className="field">
@@ -192,9 +178,6 @@ function AdminProductsView() {
               placeholder="Quelques lignes pour présenter le produit…"
               rows={4}
             />
-            {fieldErrors.description && (
-              <small className="field-error">{fieldErrors.description}</small>
-            )}
           </label>
 
           <div className="form-grid-2">
@@ -208,9 +191,7 @@ function AdminProductsView() {
                 value={form.price}
                 onChange={(event) => setForm({ ...form, price: event.target.value })}
                 placeholder="89.90"
-                aria-invalid={Boolean(fieldErrors.price)}
               />
-              {fieldErrors.price && <small className="field-error">{fieldErrors.price}</small>}
             </label>
 
             <label className="field">
@@ -223,9 +204,7 @@ function AdminProductsView() {
                 value={form.stock}
                 onChange={(event) => setForm({ ...form, stock: event.target.value })}
                 placeholder="25"
-                aria-invalid={Boolean(fieldErrors.stock)}
               />
-              {fieldErrors.stock && <small className="field-error">{fieldErrors.stock}</small>}
             </label>
           </div>
 

@@ -21,8 +21,8 @@ interface CartContextValue {
   count: number;
   total: number;
   add: (product: Product, quantity?: number) => void;
-  updateQuantity: (productId: number, quantity: number) => void;
-  remove: (productId: number) => void;
+  updateQuantity: (productId: string, quantity: number) => void;
+  remove: (productId: string) => void;
   clear: () => void;
 }
 
@@ -42,7 +42,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           setLines(
             parsed.filter(
               (line) =>
-                typeof line?.productId === "number" &&
+                typeof line?.productId === "string" &&
                 typeof line?.price === "number" &&
                 typeof line?.quantity === "number",
             ),
@@ -76,11 +76,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
-  const updateQuantity = useCallback((productId: number, quantity: number) => {
+  const updateQuantity = useCallback((productId: string, quantity: number) => {
     setLines((current) => setLineQuantity(current, productId, quantity));
   }, []);
 
-  const remove = useCallback((productId: number) => {
+  const remove = useCallback((productId: string) => {
     setLines((current) => removeLine(current, productId));
   }, []);
 

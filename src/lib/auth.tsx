@@ -4,8 +4,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 
-import { login as loginRequest, register as registerRequest } from "@/lib/api";
-import type { AuthResponse, SessionUser } from "@/lib/types";
+import { getProfile, login as loginRequest, register as registerRequest } from "@/lib/api";
+import type { SessionUser } from "@/lib/types";
 
 const TOKEN_KEY = "comptoir.token";
 const USER_KEY = "comptoir.user";
@@ -15,7 +15,7 @@ interface AuthContextValue {
   token: string | null;
   ready: boolean;
   signIn: (email: string, password: string) => Promise<SessionUser>;
-  signUp: (email: string, password: string) => Promise<SessionUser>;
+  signUp: (email: string, password: string, confirmPassword: string) => Promise<SessionUser>;
   signOut: () => void;
 }
 
@@ -80,23 +80,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("auth:expired", handleExpired);
   }, [router, signOut]);
 
-  const persistSession = useCallback((response: AuthResponse): SessionUser => {
-    const sessionUser: SessionUser = { email: response.email, role: response.role };
-    window.localStorage.setItem(TOKEN_KEY, response.token);
-    window.localStorage.setItem(USER_KEY, JSON.stringify(sessionUser));
-    setToken(response.token);
-    setUser(sessionUser);
-    return sessionUser;
-  }, []);
+  // L'API renvoie un jeton puis un profil séparé (GET /me) : on les assemble en session.
+  const startSession = useCallback(
+    async (email: string, password: string): Promise<SessionUser> => {
+      const { accessToken } = await loginRequest(email, password);
+      const profile = await getProfile(accessToken);
+      const sessionUser: SessionUser = { email: profile.email, role: profile.role };
+      window.localStorage.setItem(TOKEN_KEY, accessToken);
+      window.localStorage.setItem(USER_KEY, JSON.stringify(sessionUser));
+      setToken(accessToken);
+      setUser(sessionUser);
+      return sessionUser;
+    },
+    [],
+  );
 
   const signIn = useCallback(
-    async (email: string, password: string) => persistSession(await loginRequest(email, password)),
-    [persistSession],
+    (email: string, password: string) => startSession(email, password),
+    [startSession],
   );
 
   const signUp = useCallback(
-    async (email: string, password: string) => persistSession(await registerRequest(email, password)),
-    [persistSession],
+    async (email: string, password: string, confirmPassword: string) => {
+      await registerRequest(email, password, confirmPassword);
+      return startSession(email, password);
+    },
+    [startSession],
   );
 
   const value = useMemo<AuthContextValue>(

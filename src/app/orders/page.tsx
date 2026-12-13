@@ -24,7 +24,7 @@ function OrdersView() {
   const [notice, setNotice] = useState<string | null>(
     createdId ? `Commande #${createdId} créée avec succès.` : null,
   );
-  const [cancellingId, setCancellingId] = useState<number | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   const load = useCallback(
     async (targetPage: number) => {
